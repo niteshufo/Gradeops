@@ -1,0 +1,9 @@
+Client: one POST /api/sgpa and one GET / roughly every 0.1 s against the live Service,
+running during the release, the failed release and the rollback.
+iterations:           1112
+failed POST requests: 0
+failed GET requests:  0
+live release as seen by the client:
+  17:55:20  color=blue  version=1.0.0
+  17:56:13  color=green  version=1.1.0
+  17:57:19  color=blue  version=1.0.0

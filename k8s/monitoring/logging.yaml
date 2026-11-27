@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: loki, namespace: monitoring}
+spec:
+  selector:
+    matchLabels: {app: loki}
+  template:
+    metadata:
+      labels: {app: loki}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      containers:
+        - name: loki
+          image: grafana/loki:3.3.2
+          args: [-config.file=/etc/loki/loki.yml]
+          ports: [{containerPort: 3100}]
+          readinessProbe:
+            httpGet: {path: /ready, port: 3100}
+            initialDelaySeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: config, mountPath: /etc/loki}
+            - {name: data, mountPath: /loki}
+      volumes:
+        - name: config
+          configMap: {name: loki-config}
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: loki, namespace: monitoring}
+spec:
+  selector: {app: loki}
+  ports: [{port: 3100}]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: alloy, namespace: monitoring}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: alloy-logs, namespace: gradeops}
+rules:
+  - apiGroups: [""]
+    resources: [pods, pods/log]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: alloy-logs, namespace: gradeops}
+subjects: [{kind: ServiceAccount, name: alloy, namespace: monitoring}]
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: alloy-logs}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: alloy, namespace: monitoring}
+spec:
+  selector:
+    matchLabels: {app: alloy}
+  template:
+    metadata:
+      labels: {app: alloy}
+    spec:
+      serviceAccountName: alloy
+      securityContext: {runAsNonRoot: true, runAsUser: 473, fsGroup: 473}
+      containers:
+        - name: alloy
+          image: grafana/alloy:v1.5.1
+          args: [run, /etc/alloy/config.alloy, --storage.path=/tmp/alloy]
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: config, mountPath: /etc/alloy}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: config
+          configMap: {name: alloy-config}
+        - name: tmp
+          emptyDir: {}

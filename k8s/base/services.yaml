@@ -1,0 +1,10 @@
+# Live traffic. deploy.sh changes the "color" selector to switch releases.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gradeops
+  namespace: gradeops
+  labels: {app: gradeops}
+spec:
+  selector: {app: gradeops, color: blue}
+  ports: [{name: http, port: 80, targetPort: http}]

@@ -1,0 +1,6 @@
+dist/
+.terraform/
+*.tfstate*
+*.log
+.env
+kubeconfig

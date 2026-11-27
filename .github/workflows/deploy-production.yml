@@ -1,0 +1,32 @@
+# Manual production release. Needs the repository secret KUBE_CONFIG (base64)
+# and a "production" environment, where you can require a reviewer.
+name: deploy-production
+
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: "Image to release, e.g. ghcr.io/you/gradeops:abc1234"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment: production
+    concurrency: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure cluster access
+        env:
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+        run: |
+          mkdir -p ~/.kube
+          echo "$KUBE_CONFIG" | base64 -d > ~/.kube/config
+          chmod 600 ~/.kube/config
+      - name: Blue-green release
+        env:
+          IMAGE: ${{ inputs.image }}
+        run: bash scripts/deploy.sh "$IMAGE"

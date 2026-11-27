@@ -1,0 +1,27 @@
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'gradeops_http_requests_total{status="200"}'
+        values: '0+90x15'
+      - series: 'gradeops_http_requests_total{status="500"}'
+        values: '0+10x15'
+      - series: 'up{job="gradeops",pod="a"}'
+        values: '0x15'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: GradeOpsHighErrorRate
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {summary: "More than 5% of requests return 5xx"}
+      - eval_time: 3m
+        alertname: GradeOpsDown
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {summary: "No healthy GradeOps pod is being scraped"}
+      - eval_time: 3m
+        alertname: GradeOpsLowReplicas
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: "Fewer than 4 GradeOps pods are up (2 blue + 2 green expected)"}

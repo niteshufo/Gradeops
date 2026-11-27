@@ -1,0 +1,14 @@
+# scrape targets
+up    blue   gradeops-blue-f69846dbb-2wp46
+up    blue   gradeops-blue-f69846dbb-j58x6
+
+# query: sum by (path,status) (gradeops_http_requests_total)
+{'path': '/api/sgpa', 'status': '200'} 734
+{'path': '/', 'status': '200'} 293
+{'path': '/api/sgpa', 'status': '400'} 47
+
+# query: sum(up{job="gradeops"})
+{} 2
+
+# alerts (standby colour scaled to 0 for this test)
+GradeOpsLowReplicas firing - Fewer than 4 GradeOps pods are up (2 blue + 2 green expected)

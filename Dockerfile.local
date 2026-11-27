@@ -1,0 +1,6 @@
+# Offline variant: packages a binary built on the host (see scripts/build-local.sh).
+FROM scratch
+COPY dist/gradeops /gradeops
+USER 65532:65532
+EXPOSE 8080
+ENTRYPOINT ["/gradeops"]

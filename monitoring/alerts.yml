@@ -1,0 +1,27 @@
+groups:
+  - name: gradeops
+    rules:
+      - alert: GradeOpsDown
+        expr: absent(up{job="gradeops"} == 1)
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "No healthy GradeOps pod is being scraped"}
+      - alert: GradeOpsLowReplicas
+        expr: sum(up{job="gradeops"}) < 4
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "Fewer than 4 GradeOps pods are up (2 blue + 2 green expected)"}
+      - alert: GradeOpsHighErrorRate
+        expr: |
+          sum(rate(gradeops_http_requests_total{status=~"5.."}[5m]))
+            / sum(rate(gradeops_http_requests_total[5m])) > 0.05
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: "More than 5% of requests return 5xx"}
+      - alert: GradeOpsHighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(gradeops_http_request_duration_seconds_bucket[5m]))) > 0.5
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "p95 latency is above 500 ms"}

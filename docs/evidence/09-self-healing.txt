@@ -1,0 +1,22 @@
+$ kubectl -n gradeops get pods -l color=blue
+NAME                            READY   STATUS    RESTARTS   AGE
+gradeops-blue-f69846dbb-6zwq9   1/1     Running   0          3m9s
+gradeops-blue-f69846dbb-j58x6   1/1     Running   0          3m7s
+(exit code 0)
+
+$ kubectl -n gradeops delete pod/gradeops-blue-f69846dbb-6zwq9
+pod "gradeops-blue-f69846dbb-6zwq9" deleted
+(exit code 0)
+
+$ kubectl -n gradeops rollout status deploy/gradeops-blue
+Waiting for deployment "gradeops-blue" rollout to finish: 1 of 2 updated replicas are available...
+deployment "gradeops-blue" successfully rolled out
+(exit code 0)
+
+back to 2/2 ready after 2 s (includes the delete)
+$ kubectl -n gradeops get pods -l color=blue
+NAME                            READY   STATUS    RESTARTS   AGE
+gradeops-blue-f69846dbb-2wp46   1/1     Running   0          1s
+gradeops-blue-f69846dbb-j58x6   1/1     Running   0          3m9s
+(exit code 0)
+

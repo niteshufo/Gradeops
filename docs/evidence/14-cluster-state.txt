@@ -1,0 +1,41 @@
+$ kubectl get nodes -o wide
+NAME   STATUS   ROLES                  AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION    CONTAINER-RUNTIME
+vm     Ready    control-plane,master   27m   v1.31.4+k3s1   192.0.2.2     <none>        Ubuntu 24.04.5 LTS   6.18.44-fc-v880   containerd://1.7.23-k3s2
+(exit code 0)
+
+$ kubectl get deploy,svc,hpa,pdb,networkpolicy -n gradeops
+NAME                             READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/gradeops-blue    2/2     2            2           8m4s
+deployment.apps/gradeops-green   2/2     2            2           8m4s
+
+NAME                     TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+service/gradeops         ClusterIP   10.43.64.156   <none>        80/TCP    8m3s
+service/gradeops-blue    ClusterIP   10.43.64.42    <none>        80/TCP    8m4s
+service/gradeops-green   ClusterIP   10.43.90.102   <none>        80/TCP    8m4s
+
+NAME                                                 REFERENCE                   TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/gradeops-blue    Deployment/gradeops-blue    cpu: 4%/70%   2         4         2          8m4s
+horizontalpodautoscaler.autoscaling/gradeops-green   Deployment/gradeops-green   cpu: 4%/70%   2         4         2          8m3s
+
+NAME                                        MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/gradeops-blue    1               N/A               1                     8m4s
+poddisruptionbudget.policy/gradeops-green   1               N/A               1                     8m3s
+
+NAME                                               POD-SELECTOR   AGE
+networkpolicy.networking.k8s.io/gradeops-ingress   app=gradeops   8m4s
+(exit code 0)
+
+$ kubectl get pods -A
+NAMESPACE     NAME                                      READY   STATUS    RESTARTS   AGE
+gradeops      gradeops-blue-f69846dbb-2wp46             1/1     Running   0          4m55s
+gradeops      gradeops-blue-f69846dbb-j58x6             1/1     Running   0          8m3s
+gradeops      gradeops-green-6b5fbc99c-6jxdv            1/1     Running   0          2m31s
+gradeops      gradeops-green-6b5fbc99c-prvnk            1/1     Running   0          2m31s
+kube-system   coredns-ccb96694c-qtb54                   1/1     Running   0          27m
+kube-system   local-path-provisioner-5cf85fd84d-27f2k   1/1     Running   0          27m
+kube-system   metrics-server-5985cbc9d7-md7nv           1/1     Running   0          27m
+monitoring    alloy-7cf664d9c4-w9jm5                    1/1     Running   0          8m1s
+monitoring    loki-5bb6c76bf8-sjrvn                     1/1     Running   0          8m1s
+monitoring    prometheus-6ff9c779f5-ks8vt               1/1     Running   0          8m1s
+(exit code 0)
+

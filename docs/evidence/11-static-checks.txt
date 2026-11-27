@@ -1,0 +1,11 @@
+$ gitleaks dir . --redact --no-banner
+5:58PM INF scan completed in 11.1ms
+5:58PM INF no leaks found
+(exit code 0)
+
+$ kubeconform -strict -summary k8s/
+Summary: 21 resources found in 7 files - Valid: 21, Invalid: 0, Errors: 0, Skipped: 0
+(exit code 0)
+
+$ actionlint
+(exit code 0)

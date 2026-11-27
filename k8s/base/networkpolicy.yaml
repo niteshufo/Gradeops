@@ -1,0 +1,17 @@
+# Only pods in this namespace and in "monitoring" may reach the app.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gradeops-ingress
+  namespace: gradeops
+spec:
+  podSelector:
+    matchLabels: {app: gradeops}
+  policyTypes: [Ingress, Egress]
+  egress: []
+  ingress:
+    - from:
+        - podSelector: {}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: monitoring}
+      ports: [{protocol: TCP, port: 8080}]

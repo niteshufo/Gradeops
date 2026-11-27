@@ -1,0 +1,15 @@
+# allowed: namespace 'monitoring' (first attempts can fail while the policy picks up the new pod)
+$ kubectl -n monitoring run np-test --image=gradeops:1.0.0 --restart=OnFailure -- check http://gradeops.gradeops.svc/healthz
+np-test   0/1   Completed   2     50s
+last attempt log:
+200 OK
+
+# blocked: namespace 'default'
+$ kubectl -n default run np-test --image=gradeops:1.0.0 --restart=OnFailure -- check http://gradeops.gradeops.svc/healthz
+np-test   0/1   Error   3 (35s ago)   50s
+last attempt log:
+FAIL Get "http://gradeops.gradeops.svc/healthz": dial tcp 10.43.64.156:80: connect: connection refused
+unable to retrieve container logs for containerd://8412e75d3239df80df8e7e2469aa5d21eee00a94a25af569d366e2a41df84f92
+# pod security 'restricted' rejects a privileged pod
+$ kubectl -n gradeops run bad --image=gradeops:1.0.0 --privileged
+Error from server (Forbidden): pods "bad" is forbidden: violates PodSecurity "restricted:latest": privileged (container "bad" must not set securityContext.privileged=true), allowPrivilegeEscalation != false (container "bad" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container "bad" must set securityContext.capabilities.drop=["ALL"]), runAsNonRoot != true (pod or container "bad" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container "bad" must set securityContext.seccompProfile.type to "RuntimeDefault" or "Localhost")

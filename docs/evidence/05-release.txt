@@ -1,0 +1,18 @@
+$ scripts/deploy.sh gradeops:1.1.0
+[17:56:09] Live: blue. Deploying gradeops:1.1.0 to green
+Waiting for deployment "gradeops-green" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "gradeops-green" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "gradeops-green" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "gradeops-green" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "gradeops-green" rollout to finish: 1 old replicas are pending termination...
+deployment "gradeops-green" successfully rolled out
+[17:56:12] Smoke test passed on green. Switching traffic
+[17:56:13] Done. Live: green. Standby for rollback: blue
+(exit code 0)
+
+$ kubectl -n gradeops get deploy -o wide
+NAME             READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES           SELECTOR
+gradeops-blue    2/2     2            2           87s   gradeops     gradeops:1.0.0   app=gradeops,color=blue
+gradeops-green   2/2     2            2           87s   gradeops     gradeops:1.1.0   app=gradeops,color=green
+(exit code 0)
+

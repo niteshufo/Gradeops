@@ -1,0 +1,72 @@
+# Direct access to the blue release for testing before the switch.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gradeops-blue
+  namespace: gradeops
+  labels: {app: gradeops}
+spec:
+  selector: {app: gradeops, color: blue}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: gradeops-blue
+  namespace: gradeops
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: gradeops-blue}
+  minReplicas: 2
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 70}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gradeops-blue
+  namespace: gradeops
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: gradeops, color: blue}
+---
+# Direct access to the green release for testing before the switch.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gradeops-green
+  namespace: gradeops
+  labels: {app: gradeops}
+spec:
+  selector: {app: gradeops, color: green}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: gradeops-green
+  namespace: gradeops
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: gradeops-green}
+  minReplicas: 2
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 70}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gradeops-green
+  namespace: gradeops
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: gradeops, color: green}
+---

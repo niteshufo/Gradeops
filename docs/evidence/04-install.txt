@@ -1,0 +1,17 @@
+$ scripts/install.sh gradeops:1.0.0
+deployment.apps/gradeops-blue created
+deployment.apps/gradeops-green created
+networkpolicy.networking.k8s.io/gradeops-ingress created
+service/gradeops-blue created
+horizontalpodautoscaler.autoscaling/gradeops-blue created
+poddisruptionbudget.policy/gradeops-blue created
+service/gradeops-green created
+horizontalpodautoscaler.autoscaling/gradeops-green created
+poddisruptionbudget.policy/gradeops-green created
+service/gradeops created
+deployment "gradeops-blue" successfully rolled out
+Waiting for deployment "gradeops-green" rollout to finish: 0 of 1 updated replicas are available...
+deployment "gradeops-green" successfully rolled out
+[17:54:48] Installed. Live colour: blue
+(exit code 0)
+

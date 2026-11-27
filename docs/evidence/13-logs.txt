@@ -1,0 +1,13 @@
+# LogQL: {app="gradeops"} | json | status="400"   (last 15 minutes, newest 8)
+gradeops-blue-f69846dbb-2wp46 {"time":"2026-11-27T12:28:34.098000705Z","level":"INFO","msg":"request","method":"POST","path":"/api/sgpa","status":400,"duration_ms":0.034,"color":"blue","version":"1.0.0"}
+
+gradeops-blue-f69846dbb-2wp46 {"time":"2026-11-27T12:28:35.29728611Z","level":"INFO","msg":"request","method":"POST","path":"/api/sgpa","status":400,"duration_ms":0.041,"color":"blue","version":"1.0.0"}
+
+gradeops-blue-f69846dbb-j58x6 {"time":"2026-11-27T12:28:36.507530388Z","level":"INFO","msg":"request","method":"POST","path":"/api/sgpa","status":400,"duration_ms":0.042,"color":"blue","version":"1.0.0"}
+
+gradeops-blue-f69846dbb-2wp46 {"time":"2026-11-27T12:28:33.487152669Z","level":"INFO","msg":"request","method":"POST","path":"/api/sgpa","status":400,"duration_ms":0.045,"color":"blue","version":"1.0.0"}
+
+
+# LogQL: sum by (color) (count_over_time({app="gradeops"}[15m]))
+{'color': 'blue'} 1929
+{'color': 'green'} 1312

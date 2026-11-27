@@ -1,0 +1,103 @@
+name: ci-cd
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+          check-latest: true
+          cache: false
+      - name: Format and vet
+        working-directory: app
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+      - name: Unit tests
+        working-directory: app
+        run: go test -race -cover ./...
+      - name: Alert rule tests
+        run: docker run --rm -v "$PWD/monitoring:/m" -w /m --entrypoint promtool prom/prometheus:v3.1.0 test rules alerts_test.yml
+      - uses: hashicorp/setup-terraform@v3
+      - name: Validate Terraform
+        working-directory: terraform
+        run: |
+          terraform fmt -check
+          terraform init -backend=false
+          terraform validate
+
+  security:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+          check-latest: true
+          cache: false
+      - name: Secret scan
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 git /repo --redact
+      - name: Go vulnerability check
+        working-directory: app
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  deploy-test:
+    # Real install + blue-green release + rollback on a throwaway kind cluster.
+    needs: [test, security]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: ci
+      - name: Build and load images
+        run: |
+          for v in base "${GITHUB_SHA::7}"; do
+            docker build --build-arg VERSION="$v" -t "gradeops:$v" .
+            kind load docker-image "gradeops:$v" --name ci
+          done
+      - name: Provision with Terraform
+        working-directory: terraform
+        run: |
+          terraform init
+          terraform apply -auto-approve
+      - name: Install, release, roll back
+        run: |
+          bash scripts/install.sh gradeops:base
+          bash scripts/deploy.sh "gradeops:${GITHUB_SHA::7}"
+          bash scripts/rollback.sh
+      - name: Debug output
+        if: failure()
+        run: kubectl -n gradeops get all,events
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: deploy-test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and push to GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA::7}"
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build --build-arg VERSION="${GITHUB_SHA::7}" -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "Pushed $IMAGE" >> "$GITHUB_STEP_SUMMARY"
